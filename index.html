@@ -1,0 +1,2184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reading Companion — Project Hail Mary</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050810;
+    --surface: #0a0f1e;
+    --surface2: #0f1628;
+    --border: rgba(100,160,255,0.15);
+    --accent: #4a9eff;
+    --accent2: #7fdbca;
+    --accent3: #ff6b6b;
+    --text: #c8d8f0;
+    --text-dim: #5a7090;
+    --text-bright: #e8f2ff;
+    --glow: rgba(74,158,255,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+
+
+  /* Layout */
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* Header */
+  header {
+    padding: 40px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .book-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .book-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 13.0px;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: clamp(24px, 4vw, 42px);
+    font-weight: 800;
+    color: var(--text-bright);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .author {
+    font-size: 16.0px;
+    color: var(--text-dim);
+    font-weight: 400;
+  }
+
+  .progress-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 14.0px;
+    color: var(--accent2);
+    background: rgba(127,219,202,0.08);
+    border: 1px solid rgba(127,219,202,0.2);
+    padding: 8px 16px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  /* Chapter Slider */
+  .slider-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slider-section::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .slider-label {
+    font-size: 15.0px;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .chapter-display {
+    font-family: 'Space Mono', monospace;
+    font-size: 15.0px;
+    color: var(--accent);
+  }
+
+  .chapter-track {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    position: relative;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--glow);
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.3);
+    box-shadow: 0 0 20px var(--glow);
+  }
+
+  .chapter-marks {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding: 0 2px;
+  }
+
+  .chapter-mark {
+    font-family: 'Space Mono', monospace;
+    font-size: 12.0px;
+    color: var(--text-dim);
+  }
+
+  /* Timeline indicator */
+  .timeline-info {
+    display: flex;
+    gap: 20px;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .timeline-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14.0px;
+    color: var(--text-dim);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dot-present { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .dot-past { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+  .dot-locked { background: var(--text-dim); }
+
+  /* Main grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 40px;
+  }
+
+  @media (max-width: 768px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Panels */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .panel:hover { border-color: rgba(74,158,255,0.3); }
+
+  .panel-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface2);
+  }
+
+  .panel-icon {
+    font-size: 18.0px;
+  }
+
+  .panel-title {
+    font-size: 15.0px;
+    font-weight: 700;
+    color: var(--text-bright);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .panel-count {
+    margin-left: auto;
+    font-family: 'Space Mono', monospace;
+    font-size: 13.0px;
+    color: var(--accent);
+    background: rgba(74,158,255,0.1);
+    padding: 3px 8px;
+    border-radius: 3px;
+  }
+
+  .panel-body {
+    padding: 20px 24px;
+    max-height: 380px;
+    overflow-y: auto;
+  }
+
+  .panel-body::-webkit-scrollbar { width: 4px; }
+  .panel-body::-webkit-scrollbar-track { background: transparent; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Chapter list */
+  .chapter-item {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .chapter-item:last-child { border-bottom: none; }
+
+  .chapter-item:hover .chapter-title { color: var(--accent); }
+
+  .chapter-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .chapter-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 12.0px;
+    color: var(--accent);
+    background: rgba(74,158,255,0.1);
+    padding: 2px 7px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .chapter-timeline {
+    font-size: 12.0px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .tl-present {
+    color: var(--accent);
+    background: rgba(74,158,255,0.1);
+    border: 1px solid rgba(74,158,255,0.2);
+  }
+
+  .tl-past {
+    color: var(--accent2);
+    background: rgba(127,219,202,0.08);
+    border: 1px solid rgba(127,219,202,0.2);
+  }
+
+  .chapter-title {
+    font-size: 16.0px;
+    font-weight: 600;
+    color: var(--text-bright);
+    transition: color 0.2s;
+    margin-bottom: 4px;
+  }
+
+  .chapter-summary {
+    font-size: 14.0px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  /* Locked chapter */
+  .chapter-item.locked {
+    opacity: 0.28;
+    pointer-events: none;
+  }
+
+  .chapter-item.locked .chapter-title {
+    color: var(--text-dim);
+  }
+
+  /* Chapter characters in timeline */
+  .chapter-chars {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .chapter-char-pill {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13.0px;
+    padding: 3px 9px 3px 6px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .chapter-char-pill:hover {
+    border-color: var(--accent);
+    color: var(--text-bright);
+  }
+
+  .char-pill-emoji { font-size: 14.0px; }
+
+  .chapter-char-impact {
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: rgba(74,158,255,0.04);
+    border-left: 2px solid rgba(74,158,255,0.25);
+    border-radius: 0 6px 6px 0;
+  }
+
+  .impact-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 3px 0;
+    font-size: 14.0px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .impact-emoji { font-size: 14.0px; flex-shrink: 0; margin-top: 1px; }
+  .impact-name { color: var(--accent); font-weight: 600; flex-shrink: 0; }
+
+  /* Single timeline */
+  .timeline-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .chapter-item.tl-past-item {
+    background: rgba(127,219,202,0.03);
+    border-left: 3px solid rgba(127,219,202,0.35);
+    padding-left: 16px;
+    margin-left: 4px;
+    border-radius: 0 8px 8px 0;
+  }
+
+  .chapter-item.tl-present-item {
+    border-left: 3px solid rgba(74,158,255,0.35);
+    padding-left: 16px;
+    margin-left: 4px;
+    border-radius: 0 8px 8px 0;
+  }
+
+  /* Characters */
+  .character-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .character-card:last-child { border-bottom: none; }
+
+  .char-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19.0px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+  }
+
+  .char-info { flex: 1; min-width: 0; }
+
+  .char-name {
+    font-size: 16.0px;
+    font-weight: 700;
+    color: var(--text-bright);
+    margin-bottom: 3px;
+  }
+
+  .char-role {
+    font-size: 13.0px;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 5px;
+  }
+
+  .char-desc {
+    font-size: 14.0px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .char-appeared {
+    font-size: 12.0px;
+    font-family: 'Space Mono', monospace;
+    color: var(--accent2);
+    margin-top: 5px;
+  }
+
+  /* Graph section */
+  .graph-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 40px;
+    overflow: hidden;
+  }
+
+  .graph-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface2);
+    flex-wrap: wrap;
+  }
+
+  .graph-canvas {
+    position: relative;
+    height: 420px;
+    overflow: hidden;
+  }
+
+  svg.relation-graph {
+    width: 100%;
+    height: 100%;
+  }
+
+  .node-group { cursor: pointer; }
+
+  .node-circle {
+    transition: r 0.3s, filter 0.3s;
+  }
+
+  .node-group:hover .node-circle {
+    filter: brightness(1.3);
+  }
+
+  .node-label {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    fill: #e8f2ff;
+    font-size: 14.0px;
+    pointer-events: none;
+  }
+
+  .node-sublabel {
+    font-family: 'Space Mono', monospace;
+    fill: #5a7090;
+    font-size: 11.0px;
+    pointer-events: none;
+  }
+
+  .edge-line {
+    stroke-linecap: round;
+    transition: opacity 0.3s;
+  }
+
+  .edge-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11.0px;
+    fill: #5a7090;
+    pointer-events: none;
+  }
+
+  /* Legend */
+  .graph-legend {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.0px;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .legend-line {
+    width: 24px;
+    height: 2px;
+    border-radius: 1px;
+  }
+
+  /* Detail panel */
+  .detail-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5,8,16,0.85);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .detail-overlay.active { display: flex; }
+
+  .detail-panel {
+    background: var(--surface);
+    border: 1px solid rgba(74,158,255,0.3);
+    border-radius: 16px;
+    max-width: 520px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: 0 0 60px rgba(74,158,255,0.15);
+    animation: slideUp 0.3s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .detail-close {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 18.0px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    z-index: 1;
+  }
+
+  .detail-close:hover { color: var(--text-bright); border-color: var(--accent); }
+
+  .detail-top {
+    padding: 28px 28px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .detail-avatar {
+    width: 56px; height: 56px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .detail-name {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-bright);
+    margin-bottom: 4px;
+  }
+
+  .detail-role {
+    font-size: 14.0px;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .detail-body { padding: 20px 28px 28px; }
+
+  .detail-section { margin-bottom: 20px; }
+
+  .detail-section-title {
+    font-size: 13.0px;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+  }
+
+  .detail-text {
+    font-size: 16.0px;
+    color: var(--text);
+    line-height: 1.7;
+  }
+
+  .detail-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .detail-event {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .detail-event-ch {
+    font-family: 'Space Mono', monospace;
+    font-size: 12.0px;
+    color: var(--accent);
+    background: rgba(74,158,255,0.1);
+    padding: 3px 7px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .detail-event-text {
+    font-size: 15.0px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* Spoiler warning */
+  .spoiler-bar {
+    background: rgba(255,107,107,0.08);
+    border: 1px solid rgba(255,107,107,0.2);
+    border-radius: 8px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    font-size: 14.0px;
+    color: var(--accent3);
+  }
+
+  /* Nav tabs */
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px;
+    width: fit-content;
+  }
+
+  .nav-tab {
+    padding: 10px 20px;
+    border-radius: 7px;
+    font-size: 15.0px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-dim);
+    border: none;
+    background: none;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 0.02em;
+  }
+
+  .nav-tab.active {
+    background: var(--surface2);
+    color: var(--text-bright);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  .nav-tab:hover:not(.active) { color: var(--text); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Pulse animation for new elements */
+  @keyframes pulse-in {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .pulse-in { animation: pulse-in 0.4s ease forwards; }
+
+  /* Expanded character cards */
+  .char-expanded {
+    padding: 20px 0 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .char-expanded:last-child { border-bottom: none; }
+  .char-expanded-top {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+  .char-expanded-body { padding-left: 2px; }
+  .char-section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11.0px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+    margin-top: 4px;
+  }
+
+  /* Dictionary */
+  .dict-entry {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .dict-entry:last-child { border-bottom: none; }
+  .dict-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .dict-term {
+    font-size: 17.0px;
+    font-weight: 700;
+    color: var(--text-bright);
+  }
+  .dict-type {
+    font-family: 'Space Mono', monospace;
+    font-size: 11.0px;
+    color: var(--accent2);
+    background: rgba(127,219,202,0.08);
+    border: 1px solid rgba(127,219,202,0.2);
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+  .dict-ch {
+    font-family: 'Space Mono', monospace;
+    font-size: 11.0px;
+    color: var(--accent);
+    background: rgba(74,158,255,0.08);
+    padding: 2px 7px;
+    border-radius: 3px;
+    margin-left: auto;
+  }
+  .dict-def {
+    font-size: 15.0px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+
+  /* Shape avatars */
+  .shape-avatar {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+  }
+  .shape-avatar svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Scrollbar global */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<canvas id="bg-static" style="position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none"></canvas>
+<canvas id="bg-anim" style="position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none"></canvas>
+
+<div class="app">
+
+  <header>
+    <div class="book-meta">
+      <span class="book-label">★ Reading Companion</span>
+      <h1>Project Hail Mary</h1>
+      <span class="author">Andy Weir · Science Fiction · 2021</span>
+    </div>
+    <div class="progress-badge" id="progress-badge">CH.01 / 35 — 2% read</div>
+  </header>
+
+  <!-- Slider -->
+  <div class="slider-section">
+    <div class="slider-header">
+      <span class="slider-label">Your progress</span>
+      <span class="chapter-display" id="chapter-display">Chapter 1</span>
+    </div>
+    <div class="chapter-track">
+      <span style="font-family:'Space Mono',monospace;font-size: 13.0px;color:var(--text-dim)">1</span>
+      <input type="range" id="chapter-slider" min="1" max="35" value="1">
+      <span style="font-family:'Space Mono',monospace;font-size: 13.0px;color:var(--text-dim)">35</span>
+    </div>
+    <div class="chapter-marks">
+      <span class="chapter-mark">Awakening</span>
+      <span class="chapter-mark">Discovery</span>
+      <span class="chapter-mark">Contact</span>
+      <span class="chapter-mark">Alliance</span>
+      <span class="chapter-mark">Finale</span>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('chapters')">📖 Chapters</button>
+    <button class="nav-tab" onclick="switchTab('characters')">👤 Characters</button>
+    <button class="nav-tab" onclick="switchTab('relations')">🔗 Relations</button>
+    <button class="nav-tab" onclick="switchTab('dictionary')">📚 Dictionary</button>
+  </div>
+
+  <!-- TAB: Chapters -->
+  <div class="tab-content active" id="tab-chapters">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-icon">📖</span>
+        <span class="panel-title">Chapter timeline</span>
+        <div style="margin-left:auto;display:flex;gap:12px;align-items:center">
+          <span style="display:flex;align-items:center;gap:6px;font-size: 13.0px;color:var(--text-dim)">
+            <span style="width:10px;height:3px;border-radius:2px;background:rgba(74,158,255,0.7);display:inline-block"></span>Present
+          </span>
+          <span style="display:flex;align-items:center;gap:6px;font-size: 13.0px;color:var(--text-dim)">
+            <span style="width:10px;height:3px;border-radius:2px;background:rgba(127,219,202,0.7);display:inline-block"></span>Past
+          </span>
+          <span class="panel-count" id="count-chapters">0</span>
+        </div>
+      </div>
+      <div class="panel-body" style="max-height:none;padding:16px 20px" id="list-chapters"></div>
+    </div>
+  </div>
+
+  <!-- TAB: Characters -->
+  <div class="tab-content" id="tab-characters">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-icon">👤</span>
+        <span class="panel-title">Characters</span>
+        <span class="panel-count" id="count-chars">0</span>
+      </div>
+      <div class="panel-body" style="max-height:none" id="list-chars"></div>
+    </div>
+  </div>
+
+  <!-- TAB: Relations -->
+  <div class="tab-content" id="tab-relations">
+    <div class="graph-section">
+      <div class="graph-header">
+        <span class="panel-icon">🔗</span>
+        <span class="panel-title" style="font-size: 15.0px;font-weight:700;color:var(--text-bright);text-transform:uppercase;letter-spacing:0.1em">Relationship graph</span>
+        <span style="font-size: 14.0px;color:var(--text-dim);margin-left:auto">Updated through chapter <span id="graph-ch">1</span></span>
+      </div>
+      <div class="graph-canvas" id="graph-canvas-wrap">
+        <canvas id="relation-canvas" style="width:100%;height:100%;cursor:grab;display:block;touch-action:none"></canvas>
+        <!-- Zoom controls -->
+        <div style="position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:4px;z-index:10">
+          <button onclick="graphZoom(1.25)" style="width:32px;height:32px;background:rgba(10,15,30,0.85);border:1px solid rgba(74,158,255,0.25);border-radius:6px;color:#4a9eff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:monospace">+</button>
+          <button onclick="graphZoom(0.8)" style="width:32px;height:32px;background:rgba(10,15,30,0.85);border:1px solid rgba(74,158,255,0.25);border-radius:6px;color:#4a9eff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:monospace">−</button>
+          <button onclick="graphReset()" style="width:32px;height:32px;background:rgba(10,15,30,0.85);border:1px solid rgba(74,158,255,0.25);border-radius:6px;color:#5a7090;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:monospace" title="Reset view">⊙</button>
+        </div>
+        <div style="position:absolute;bottom:12px;right:12px;font-family:'Space Mono',monospace;font-size:10px;color:rgba(90,112,144,0.6);text-align:right;line-height:1.6;pointer-events:none">
+          Pinch to zoom<br>Drag background to pan<br>Drag a node to reposition it
+        </div>
+      </div>
+      <div class="graph-legend">
+        <div class="legend-item">
+          <div class="legend-line" style="background:#4a9eff"></div> Alliance / Trust
+        </div>
+        <div class="legend-item">
+          <div class="legend-line" style="background:#7fdbca"></div> Collaboration
+        </div>
+        <div class="legend-item">
+          <div class="legend-line" style="background:#ff6b6b"></div> Tension / Conflict
+        </div>
+        <div class="legend-item">
+          <div class="legend-line" style="background:rgba(100,160,255,0.3);border: 1px dashed rgba(100,160,255,0.4)"></div> Indirect link
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: Dictionary -->
+  <div class="tab-content" id="tab-dictionary">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-icon">📚</span>
+        <span class="panel-title">Dictionary</span>
+        <span class="panel-count" id="count-dict">0</span>
+      </div>
+      <div class="panel-body" style="max-height:none;padding:16px 20px" id="list-dict"></div>
+    </div>
+  </div>
+
+</div><!-- end app -->
+
+<!-- Detail overlay -->
+<div class="detail-overlay" id="detail-overlay" onclick="closeDetail(event)">
+  <div class="detail-panel" id="detail-panel">
+    <button class="detail-close" onclick="closeDetailBtn()">✕</button>
+    <div class="detail-top">
+      <div class="detail-avatar" id="d-avatar"></div>
+      <div class="detail-name" id="d-name"></div>
+      <div class="detail-role" id="d-role"></div>
+    </div>
+    <div class="detail-body">
+      <div class="detail-section">
+        <div class="detail-section-title">Profile</div>
+        <div class="detail-text" id="d-desc"></div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-title">Key events (up to current chapter)</div>
+        <div class="detail-timeline" id="d-events"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =============================================
+// DATA
+// =============================================
+const DATA = {
+  chapters: [
+    // PRESENT (ship)
+    {
+      num: 1, timeline: "present",
+      title: "Waking in the Dark",
+      summary: "A man wakes up with no memory in an unfamiliar room. He gradually realizes he is alone aboard a spaceship, surrounded by two mummified bodies.",
+      chars: [
+        { id: "grace", impact: "Central protagonist. Discovers himself with no idea who he is or why he's there." }
+      ]
+    },
+    {
+      num: 3, timeline: "present",
+      title: "Taking Stock",
+      summary: "Grace methodically explores the ship. He discovers its onboard systems, the resources available, and tries to understand the nature of his mission.",
+      chars: [
+        { id: "grace", impact: "Draws on his scientific instincts to analyze his environment and start piecing his memory back together." }
+      ]
+    },
+    {
+      num: 5, timeline: "present",
+      title: "Toward Tau Ceti",
+      summary: "Grace understands the ship's destination: the star Tau Ceti. His memory returns in fragments as he grasps the scale of what's at stake.",
+      chars: [
+        { id: "grace", impact: "Realizes he is humanity's only chance at survival. The weight of the mission crushes him." }
+      ]
+    },
+    {
+      num: 7, timeline: "present",
+      title: "An Unexpected Signal",
+      summary: "The ship detects something unusual nearby. Grace must decide how to respond to a discovery that changes everything.",
+      chars: [
+        { id: "grace", impact: "Faced with the unexpected, he chooses scientific curiosity over fear." },
+        { id: "rocky", impact: "Detected for the first time — another vessel in deep space." }
+      ]
+    },
+    {
+      num: 9, timeline: "present",
+      title: "First Contact",
+      summary: "Grace establishes communication with the source of the signal. What he discovers exceeds every expectation and ends his solitude in space.",
+      chars: [
+        { id: "grace", impact: "Overcomes his shock to attempt a dialogue. His scientific pragmatism takes over." },
+        { id: "rocky", impact: "Responds to the attempts at communication. Its intelligence is immediately apparent." }
+      ]
+    },
+    {
+      num: 12, timeline: "present",
+      title: "Learning to Talk",
+      summary: "Grace and his new counterpart develop a rudimentary communication system. The language barrier becomes a scientific puzzle to solve.",
+      chars: [
+        { id: "grace", impact: "Invents a communication protocol based on mathematics and physics." },
+        { id: "rocky", impact: "Shows a remarkable aptitude for understanding Grace's intentions despite the total language barrier." }
+      ]
+    },
+    {
+      num: 11, timeline: "present",
+      title: "Decoding the Silence",
+      summary: "Grace sets out to decode the signals he's receiving. Each new attempt at communication reveals a little more about who he's talking to.",
+      chars: [
+        { id: "grace", impact: "Shows remarkable patience and scientific creativity in pushing into the unknown." },
+        { id: "rocky", impact: "Keeps sending structured signals, showing it too is actively searching for a common language." }
+      ]
+    },
+    {
+      num: 13, timeline: "past",
+      title: "Necessary Sacrifices",
+      summary: "Stratt imposes new, difficult decisions to prepare for launch. The team begins to feel, concretely, what they are about to lose.",
+      chars: [
+        { id: "grace", impact: "Experiences a moment of deep doubt about the meaning of his sacrifice." },
+        { id: "stratt", impact: "Remains unyielding. To her, every sacrifice is a rational equation in service of humanity." },
+        { id: "ilyukhina", impact: "Reveals a more human, more fragile side, far from her professional facade." },
+        { id: "yao", impact: "Quietly supports the team, absorbing the tension to keep everyone together." }
+      ]
+    },
+    {
+      num: 15, timeline: "present",
+      title: "A Shared Enemy",
+      summary: "Both sides share their findings on the astrophage. An unexpected collaboration starts to take shape around a common goal.",
+      chars: [
+        { id: "grace", impact: "Realizes Rocky is facing the exact same problem — the astrophage threatens its home world too." },
+        { id: "rocky", impact: "Shares crucial scientific data. Mutual trust begins to take root." }
+      ]
+    },
+    // PAST (memories)
+    {
+      num: 2, timeline: "past",
+      title: "The Researcher and the Threat",
+      summary: "Grace, still on Earth, receives alarming data about the astrophage — a microorganism that absorbs sunlight. The threat to civilization is real.",
+      chars: [
+        { id: "grace", impact: "Still a researcher on Earth, he is among the first to grasp the scale of the threat." },
+        { id: "stratt", impact: "Mentioned for the first time as the coordinator of an international response." }
+      ]
+    },
+    {
+      num: 4, timeline: "past",
+      title: "Meeting Stratt",
+      summary: "Grace meets Eva Stratt, the coordinator of the Hail Mary project. Her absolute authority and uncompromising resolve are striking from the very first moment.",
+      chars: [
+        { id: "grace", impact: "At first resists getting involved. His freedom is gradually taken away in the name of the mission." },
+        { id: "stratt", impact: "Reveals the extent of her power and the unforgiving nature of the project. She does not take no for an answer." }
+      ]
+    },
+    {
+      num: 6, timeline: "past",
+      title: "The Team Comes Together",
+      summary: "Stratt assembles the world's best scientists. Grace finds himself at the heart of the project, despite himself. The wrenching choices begin.",
+      chars: [
+        { id: "grace", impact: "Accepts his central role, aware he doesn't really have a choice." },
+        { id: "stratt", impact: "Orchestrates the worldwide selection with cold efficiency and no regard for objections." },
+        { id: "ilyukhina", impact: "Joins the team as a cosmonaut. Professional and quiet, she inspires trust right away." },
+        { id: "yao", impact: "Named commander. His calm and natural authority assert themselves immediately." }
+      ]
+    },
+    {
+      num: 8, timeline: "past",
+      title: "The Impossible Choice",
+      summary: "The decisions behind the Hail Mary mission involve considerable human sacrifice. Grace understands he will likely never return to Earth.",
+      chars: [
+        { id: "grace", impact: "Comes to terms with the one-way nature of the mission. A quiet grief sets in." },
+        { id: "stratt", impact: "States the conditions bluntly. Her coldness masks an absolute conviction that it's necessary." },
+        { id: "ilyukhina", impact: "Accepts the conditions with a stoicism that commands respect." },
+        { id: "yao", impact: "Approves the decision on behalf of the crew. His sense of duty comes before everything." }
+      ]
+    },
+    {
+      num: 10, timeline: "past",
+      title: "Training",
+      summary: "The crew prepares physically and mentally. Bonds begin to form between the astronauts.",
+      chars: [
+        { id: "grace", impact: "Discovers an unexpected camaraderie with his crewmates. The group becomes an improvised family." },
+        { id: "ilyukhina", impact: "Shows exceptional physical and mental resilience. Becomes a pillar of the crew." },
+        { id: "yao", impact: "Holds the team together with quiet, caring authority. He watches over everyone without drawing attention to it." }
+      ]
+    },
+    {
+      num: 14, timeline: "past",
+      title: "Departure",
+      summary: "The Hail Mary mission launches. Grace and his crewmates enter hibernation. It's the last time Grace will see Earth.",
+      chars: [
+        { id: "grace", impact: "Watches Earth recede for the last time. A final break from his former life." },
+        { id: "stratt", impact: "Present at the launch, she is the last familiar human face Grace will see." },
+        { id: "ilyukhina", impact: "Enters hibernation. She will not wake up." },
+        { id: "yao", impact: "Enters hibernation. He will not wake up." }
+      ]
+    },
+  ],
+
+  characters: [
+    {
+      id: "grace",
+      name: "Ryland Grace",
+      role: "Protagonist — Scientist",
+      shape: "circle",
+      initials: "RG",
+      color: "#4a9eff",
+      appearsAt: 1,
+      desc: "A former molecular biologist turned middle school teacher. Wakes up with no memory aboard the Hail Mary. Curious, resourceful, and haunted by fragments of memory that slowly resurface.",
+      events: [
+        { ch: 1, text: "Wakes up with no memory aboard the ship" },
+        { ch: 2, text: "Appears in flashbacks as a researcher on Earth" },
+        { ch: 5, text: "Realizes he's headed for Tau Ceti" },
+        { ch: 7, text: "Detects an unexpected signal nearby" },
+        { ch: 9, text: "Makes first contact with Rocky" },
+      ]
+    },
+    {
+      id: "stratt",
+      name: "Eva Stratt",
+      role: "Coordinator — Hail Mary Project",
+      shape: "hexagon",
+      initials: "ES",
+      color: "#7fdbca",
+      appearsAt: 2,
+      desc: "International coordinator of the Hail Mary project, granted near-absolute authority by world governments. Cold, efficient, and ruthless in her decisions. She is the mastermind behind the mission.",
+      events: [
+        { ch: 2, text: "Mentions the astrophage data to Grace" },
+        { ch: 4, text: "Meets Grace and reveals the scope of his mission" },
+        { ch: 6, text: "Assembles the international team" },
+        { ch: 8, text: "Announces the mission's harsh conditions" },
+      ]
+    },
+    {
+      id: "rocky",
+      name: "Rocky",
+      role: "Alien — Ally",
+      shape: "diamond",
+      initials: "RK",
+      color: "#ff9f43",
+      appearsAt: 7,
+      desc: "An alien being, and Grace is the first human it has ever met. An engineer aboard its own ship, facing the exact same problem as Grace: the astrophage threatens its home world too. Curious, intelligent, and pragmatic.",
+      events: [
+        { ch: 7, text: "Its ship is detected by Grace" },
+        { ch: 9, text: "First real contact with Grace" },
+        { ch: 12, text: "Develops a communication system with Grace" },
+        { ch: 15, text: "Shares its astrophage data" },
+      ]
+    },
+    {
+      id: "ilyukhina",
+      name: "Ilyukhina",
+      role: "Astronaut — Crewmate",
+      shape: "hexagon",
+      initials: "IL",
+      color: "#a29bfe",
+      appearsAt: 6,
+      desc: "A Russian cosmonaut, member of the Hail Mary crew. Rigorously professional and devoted to the mission. One of Grace's two crewmates who did not survive the journey.",
+      events: [
+        { ch: 6, text: "Joins the Hail Mary project team" },
+        { ch: 10, text: "Develops a relationship of mutual respect with Grace" },
+        { ch: 14, text: "Enters hibernation for the journey" },
+      ]
+    },
+    {
+      id: "yao",
+      name: "Yao",
+      role: "Astronaut — Commander",
+      shape: "hexagon",
+      initials: "YA",
+      color: "#fd79a8",
+      appearsAt: 6,
+      desc: "Commander of the Hail Mary crew. An experienced pilot, calm under pressure. Selected for his absolute reliability in critical situations.",
+      events: [
+        { ch: 6, text: "Named commander of the mission" },
+        { ch: 10, text: "Coordinates the crew's training" },
+        { ch: 14, text: "Pilots the Hail Mary at launch" },
+      ]
+    },
+  ],
+
+  dictionary: [
+    {
+      term: "Astrophage",
+      type: "Scientific concept",
+      appearsAt: 2,
+      definition: "An extraterrestrial microorganism that feeds on starlight. The astrophage lies at the heart of the threat facing the Sun — and therefore Earth. Its name comes from the Greek for \"star eater.\""
+    },
+    {
+      term: "Project Hail Mary",
+      type: "Mission",
+      appearsAt: 4,
+      definition: "A last-chance space mission sent to Tau Ceti to understand and stop the astrophage. The name \"Hail Mary\" refers to a desperate, last-second play in American football — a direct metaphor for a mission with no guarantee of return."
+    },
+    {
+      term: "Tau Ceti",
+      type: "Astronomy",
+      appearsAt: 5,
+      definition: "A sun-like star located about 12 light-years from Earth, in the constellation Cetus. The destination of the Hail Mary, chosen because data suggests the astrophage is less prevalent there — a potential clue to fighting it."
+    },
+    {
+      term: "POV (Point of View)",
+      type: "Narrative technique",
+      appearsAt: 1,
+      definition: "A narrative technique where the story is told from the perspective of a single character. In this book, Grace is the sole narrator, which creates tension: the reader only knows what Grace knows."
+    },
+    {
+      term: "Medical Hibernation",
+      type: "Scientific concept",
+      appearsAt: 6,
+      definition: "A medically induced state of artificial sleep used to survive long space voyages. In the novel, the crew is kept in hibernation for the years-long journey to Tau Ceti, which explains Grace's amnesia upon waking."
+    },
+  ],
+
+  relations: [
+    { from: "grace", to: "stratt", type: "indirect", label: "recruited by", appearsAt: 2 },
+    { from: "grace", to: "stratt", type: "tension", label: "resistance/authority", appearsAt: 4 },
+    { from: "grace", to: "ilyukhina", type: "collab", label: "crewmates", appearsAt: 6 },
+    { from: "grace", to: "yao", type: "collab", label: "crewmates", appearsAt: 6 },
+    { from: "stratt", to: "ilyukhina", type: "collab", label: "recruited her", appearsAt: 6 },
+    { from: "stratt", to: "yao", type: "collab", label: "recruited him", appearsAt: 6 },
+    { from: "grace", to: "rocky", type: "alliance", label: "first contact", appearsAt: 9 },
+    { from: "grace", to: "rocky", type: "alliance", label: "collaboration", appearsAt: 12 },
+    { from: "yao", to: "ilyukhina", type: "collab", label: "crewmates", appearsAt: 6 },
+  ]
+};
+
+// =============================================
+// STATE
+// =============================================
+let currentChapter = 1;
+
+// =============================================
+// STARS
+// =============================================
+// =============================================
+// BACKGROUND — Combo nébuleuse + particules
+// =============================================
+let bgStars = [];
+let bgMeteors = [];
+let bgAnimFrame = null;
+
+function resizeBgCanvas(canvas) {
+  canvas.width = window.innerWidth * window.devicePixelRatio;
+  canvas.height = window.innerHeight * window.devicePixelRatio;
+  canvas.style.width = window.innerWidth + 'px';
+  canvas.style.height = window.innerHeight + 'px';
+}
+
+function drawStaticBg() {
+  const canvas = document.getElementById('bg-static');
+  resizeBgCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const dpr = window.devicePixelRatio;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Deep base
+  const bg = ctx.createRadialGradient(W*0.5, H*0.35, 0, W*0.5, H*0.5, W*0.9);
+  bg.addColorStop(0, '#080c1a');
+  bg.addColorStop(1, '#020408');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Nebula blobs
+  const nebulas = [
+    { x:0.12, y:0.22, rx:0.55, ry:0.45, c:'rgba(55,8,155,0.18)' },
+    { x:0.82, y:0.62, rx:0.52, ry:0.42, c:'rgba(0,35,150,0.17)' },
+    { x:0.48, y:0.08, rx:0.38, ry:0.32, c:'rgba(90,0,120,0.12)' },
+    { x:0.22, y:0.82, rx:0.42, ry:0.38, c:'rgba(0,70,110,0.13)' },
+    { x:0.88, y:0.18, rx:0.32, ry:0.28, c:'rgba(160,30,70,0.08)' },
+    { x:0.62, y:0.92, rx:0.48, ry:0.32, c:'rgba(18,0,95,0.14)' },
+  ];
+  nebulas.forEach(n => {
+    ctx.save();
+    ctx.translate(n.x * W, n.y * H);
+    ctx.scale(1, n.ry / n.rx);
+    const g = ctx.createRadialGradient(0,0,0,0,0,n.rx*W);
+    g.addColorStop(0, n.c);
+    g.addColorStop(0.5, n.c.replace(/[\d.]+\)$/, '0.04)'));
+    g.addColorStop(1, 'transparent');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, n.rx * W, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Milky way band
+  const mw = ctx.createLinearGradient(0, H*0.08, W, H*0.92);
+  mw.addColorStop(0, 'transparent');
+  mw.addColorStop(0.35, 'rgba(90,120,190,0.05)');
+  mw.addColorStop(0.5,  'rgba(130,150,210,0.08)');
+  mw.addColorStop(0.65, 'rgba(90,120,190,0.05)');
+  mw.addColorStop(1, 'transparent');
+  ctx.fillStyle = mw;
+  ctx.fillRect(0, 0, W, H);
+
+  // Tiny background stars (dense layer)
+  for (let i = 0; i < 500; i++) {
+    const x = Math.random()*W, y = Math.random()*H;
+    const a = Math.random()*0.35 + 0.05;
+    ctx.beginPath();
+    ctx.arc(x, y, 0.35*dpr, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(180,200,255,${a})`;
+    ctx.fill();
+  }
+
+  // Mid stars
+  for (let i = 0; i < 180; i++) {
+    const x = Math.random()*W, y = Math.random()*H;
+    const r = (Math.random()*0.7+0.4)*dpr;
+    const a = Math.random()*0.55+0.2;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(220,235,255,${a})`;
+    ctx.fill();
+  }
+
+  // Bright glowing stars
+  for (let i = 0; i < 22; i++) {
+    const x = Math.random()*W, y = Math.random()*H;
+    const size = (Math.random()*2.5+1.5)*dpr;
+    const g = ctx.createRadialGradient(x,y,0,x,y,size*4);
+    const warm = Math.random() > 0.6;
+    const col = warm ? '255,240,210' : '200,220,255';
+    g.addColorStop(0, `rgba(${col},1)`);
+    g.addColorStop(0.25, `rgba(${col},0.35)`);
+    g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, size*4, 0, Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, size*0.5, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.fill();
+  }
+}
+
+function initBgParticles() {
+  const W = window.innerWidth, H = window.innerHeight;
+  bgStars = [];
+  for (let i = 0; i < 70; i++) {
+    bgStars.push({
+      x: Math.random()*W, y: Math.random()*H,
+      r: Math.random()*1.2+0.4,
+      a: Math.random()*0.5+0.2,
+      vx: (Math.random()-0.5)*0.05,
+      vy: (Math.random()-0.5)*0.03,
+      phase: Math.random()*Math.PI*2
+    });
+  }
+  bgMeteors = [];
+  for (let i = 0; i < 2; i++) spawnBgMeteor();
+}
+
+function spawnBgMeteor() {
+  const W = window.innerWidth;
+  bgMeteors.push({
+    x: Math.random()*W*0.4,
+    y: Math.random()*window.innerHeight*0.25,
+    vx: 2.2+Math.random()*2,
+    vy: 0.7+Math.random()*0.8,
+    a: 0.7+Math.random()*0.2,
+    dead: false
+  });
+}
+
+function animateBg() {
+  const canvas = document.getElementById('bg-anim');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const dpr = window.devicePixelRatio;
+  const RW = window.innerWidth, RH = window.innerHeight;
+  const t = Date.now()*0.001;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Animate drifting stars + constellation lines
+  bgStars.forEach(s => {
+    s.x += s.vx; s.y += s.vy;
+    if (s.x < 0) s.x = RW;
+    if (s.x > RW) s.x = 0;
+    if (s.y < 0) s.y = RH;
+    if (s.y > RH) s.y = 0;
+    const a = s.a + Math.sin(t+s.phase)*0.18;
+    ctx.beginPath();
+    ctx.arc(s.x*dpr, s.y*dpr, s.r*dpr, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,255,255,${a})`;
+    ctx.fill();
+  });
+
+  // Constellation lines
+  for (let i = 0; i < bgStars.length; i++) {
+    for (let j = i+1; j < bgStars.length; j++) {
+      const dx = bgStars[i].x - bgStars[j].x;
+      const dy = bgStars[i].y - bgStars[j].y;
+      const dist = Math.sqrt(dx*dx+dy*dy);
+      if (dist < 80) {
+        const a = (1-dist/80)*0.18;
+        ctx.strokeStyle = `rgba(100,170,255,${a})`;
+        ctx.lineWidth = 0.7*dpr;
+        ctx.beginPath();
+        ctx.moveTo(bgStars[i].x*dpr, bgStars[i].y*dpr);
+        ctx.lineTo(bgStars[j].x*dpr, bgStars[j].y*dpr);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Meteors
+  bgMeteors.forEach((m, idx) => {
+    if (m.dead) return;
+    m.x += m.vx; m.y += m.vy; m.a -= 0.006;
+    if (m.a <= 0 || m.x > RW+20) {
+      m.dead = true;
+      setTimeout(spawnBgMeteor, 2000+Math.random()*5000);
+      return;
+    }
+    const tailLen = 20;
+    const gx = ctx.createLinearGradient(
+      (m.x-m.vx*tailLen)*dpr, (m.y-m.vy*tailLen)*dpr,
+      m.x*dpr, m.y*dpr
+    );
+    gx.addColorStop(0, `rgba(200,225,255,0)`);
+    gx.addColorStop(1, `rgba(200,225,255,${m.a})`);
+    ctx.strokeStyle = gx;
+    ctx.lineWidth = 1.5*dpr;
+    ctx.beginPath();
+    ctx.moveTo((m.x-m.vx*tailLen)*dpr, (m.y-m.vy*tailLen)*dpr);
+    ctx.lineTo(m.x*dpr, m.y*dpr);
+    ctx.stroke();
+  });
+
+  bgAnimFrame = requestAnimationFrame(animateBg);
+}
+
+function generateStars() {
+  resizeBgCanvas(document.getElementById('bg-anim'));
+  drawStaticBg();
+  initBgParticles();
+  if (bgAnimFrame) cancelAnimationFrame(bgAnimFrame);
+  animateBg();
+}
+
+window.addEventListener('resize', () => {
+  resizeBgCanvas(document.getElementById('bg-anim'));
+  drawStaticBg();
+  initBgParticles();
+});
+
+// =============================================
+// RENDER
+// =============================================
+function render() {
+  const ch = currentChapter;
+
+  // Badge
+  const pct = Math.round((ch / 35) * 100);
+  document.getElementById('progress-badge').textContent = `CH.${String(ch).padStart(2,'0')} / 35 — ${pct}% read`;
+  document.getElementById('chapter-display').textContent = `Chapter ${ch}`;
+  document.getElementById('graph-ch').textContent = ch;
+
+  renderChapters(ch);
+  renderCharacters(ch);
+  // Only redraw graph if Relations tab is currently visible
+  if (document.getElementById('tab-relations').classList.contains('active')) {
+    renderGraph(ch);
+  }
+  renderDictionary(ch);
+}
+
+function renderChapters(ch) {
+  const el = document.getElementById('list-chapters');
+
+  // Sort all chapters by num
+  const sorted = [...DATA.chapters].sort((a, b) => a.num - b.num);
+  const visible = sorted.filter(c => c.num <= ch);
+  const locked = sorted.filter(c => c.num > ch);
+
+  document.getElementById('count-chapters').textContent = visible.length;
+
+  const charById = {};
+  DATA.characters.forEach(c => { charById[c.id] = c; });
+
+  const renderItem = (c, isLocked = false) => {
+    const isPast = c.timeline === 'past';
+    const tlClass = isPast ? 'tl-past-item' : 'tl-present-item';
+    const tlBadge = isPast
+      ? `<span class="chapter-timeline tl-past">◀ Past</span>`
+      : `<span class="chapter-timeline tl-present">▶ Present</span>`;
+
+    if (isLocked) {
+      return `
+        <div class="chapter-item locked ${tlClass}">
+          <div class="chapter-meta">
+            <span class="chapter-num">CH.${String(c.num).padStart(2,'0')}</span>
+            ${tlBadge}
+          </div>
+          <div class="chapter-title">🔒 Unread chapter</div>
+        </div>
+      `;
+    }
+
+    // Characters present with their impact
+    const charsHtml = c.chars.map(ci => {
+      const char = charById[ci.id];
+      if (!char) return '';
+      return `
+        <div class="impact-row">
+          <span class="impact-name">${char.name.split(' ')[0]}</span>
+          <span>— ${ci.impact}</span>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="chapter-item ${tlClass}">
+        <div class="chapter-meta">
+          <span class="chapter-num">CH.${String(c.num).padStart(2,'0')}</span>
+          ${tlBadge}
+        </div>
+        <div class="chapter-title">${c.title}</div>
+        <div class="chapter-summary">${c.summary}</div>
+        ${charsHtml ? `<div class="chapter-char-impact">${charsHtml}</div>` : ''}
+      </div>
+    `;
+  };
+
+  el.innerHTML =
+    '<div class="timeline-strip">' +
+    visible.map(c => renderItem(c)).join('') +
+    locked.slice(0, 3).map(c => renderItem(c, true)).join('') +
+    '</div>';
+}
+
+// ─────────────────────────────────────────
+// SHAPE AVATAR helpers
+// ─────────────────────────────────────────
+function hexPoints(cx, cy, r) {
+  let pts = [];
+  for (let i = 0; i < 6; i++) {
+    const a = Math.PI / 180 * (60 * i - 30);
+    pts.push((cx + r * Math.cos(a)).toFixed(2) + ',' + (cy + r * Math.sin(a)).toFixed(2));
+  }
+  return pts.join(' ');
+}
+
+function shapeAvatarSVG(char, size) {
+  const s = size || 48;
+  const cx = s / 2, cy = s / 2;
+  const r = s * 0.40;
+  const color = char.color;
+  const fill = color + '22';
+  const stroke = color;
+  const initials = char.initials || (char.name.split(' ').map(w => w[0]).join('').slice(0,2));
+  const fontSize = s * 0.28;
+  const isProtag = char.shape === 'circle';
+
+  let shape = '';
+  if (char.shape === 'circle') {
+    const glow = isProtag ? '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r+6) + '" fill="' + color + '18" />' : '';
+    shape = glow + '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isProtag ? 2 : 1.5) + '"/>';
+  } else if (char.shape === 'hexagon') {
+    shape = '<polygon points="' + hexPoints(cx, cy, r) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"/>';
+  } else if (char.shape === 'diamond') {
+    const d = r * 1.1;
+    shape = '<polygon points="' + cx + ',' + (cy-d) + ' ' + (cx+d*0.7) + ',' + cy + ' ' + cx + ',' + (cy+d) + ' ' + (cx-d*0.7) + ',' + cy + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"/>';
+  }
+
+  return '<svg viewBox="0 0 ' + s + ' ' + s + '" xmlns="http://www.w3.org/2000/svg">'
+    + shape
+    + '<text x="' + cx + '" y="' + (cy + fontSize*0.37) + '" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="' + fontSize + '" fill="' + color + '" letter-spacing="0.5">' + initials + '</text>'
+    + '</svg>';
+}
+
+// Canvas shape drawing (for graph)
+function drawShapeNode(ctx, char, x, y, R, isHighlighted) {
+  const color = char.color;
+  const initials = char.initials || (char.name.split(' ').map(w => w[0]).join('').slice(0,2));
+  const isProtag = char.shape === 'circle';
+
+  ctx.save();
+
+  if (char.shape === 'circle') {
+    if (isProtag) {
+      const g = ctx.createRadialGradient(x, y, R, x, y, R + 18);
+      g.addColorStop(0, color + '33');
+      g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, R + 18, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2);
+    ctx.fillStyle = '#0d1530'; ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = isProtag ? 2.5 : 1.5; ctx.stroke();
+
+  } else if (char.shape === 'hexagon') {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 180 * (60 * i - 30);
+      const px = x + R * Math.cos(a), py = y + R * Math.sin(a);
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#0d1530'; ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke();
+
+  } else if (char.shape === 'diamond') {
+    const d = R * 1.1;
+    ctx.beginPath();
+    ctx.moveTo(x, y - d);
+    ctx.lineTo(x + d * 0.7, y);
+    ctx.lineTo(x, y + d);
+    ctx.lineTo(x - d * 0.7, y);
+    ctx.closePath();
+    ctx.fillStyle = '#0d1530'; ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  // Initials
+  ctx.font = 'bold ' + Math.round(R * 0.62) + "px 'Syne', sans-serif";
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#e8f2ff';
+  ctx.fillText(initials, x, y);
+
+  ctx.restore();
+}
+
+function renderCharacters(ch) {
+  // Always sorted by order of appearance
+  const chars = DATA.characters
+    .filter(c => c.appearsAt <= ch)
+    .sort((a, b) => a.appearsAt - b.appearsAt);
+  document.getElementById('count-chars').textContent = chars.length;
+
+  document.getElementById('list-chars').innerHTML = chars.map(char => {
+    const events = char.events.filter(e => e.ch <= ch);
+    const eventsHtml = events.map(e => `
+      <div class="detail-event">
+        <span class="detail-event-ch">CH.${String(e.ch).padStart(2,'0')}</span>
+        <span class="detail-event-text">${e.text}</span>
+      </div>
+    `).join('');
+
+    return `
+      <div class="char-expanded" style="border-left:3px solid ${char.color}55;margin-bottom:0;cursor:pointer" onclick="openCharacter(this.dataset.id)" data-id="${char.id}">
+        <div class="char-expanded-top">
+          <div class="shape-avatar">${shapeAvatarSVG(char, 48)}</div>
+          <div class="char-info">
+            <div class="char-name">${char.name}</div>
+            <div class="char-role">${char.role}</div>
+            <div class="char-appeared">First appears in chapter ${char.appearsAt}</div>
+          </div>
+        </div>
+        <div class="char-expanded-body">
+          <div class="char-section-label">Profile</div>
+          <div class="char-desc" style="font-size: 15.0px;margin-bottom:12px">${char.desc}</div>
+          ${eventsHtml ? `<div class="char-section-label">Événements clés</div><div class="detail-timeline">${eventsHtml}</div>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// =============================================
+// DICTIONARY
+// =============================================
+function renderDictionary(ch) {
+  if (!DATA.dictionary) return;
+  const terms = DATA.dictionary
+    .filter(d => d.appearsAt <= ch)
+    .sort((a, b) => a.appearsAt - b.appearsAt);
+  document.getElementById('count-dict').textContent = terms.length;
+  document.getElementById('list-dict').innerHTML = terms.map(d => `
+    <div class="dict-entry">
+      <div class="dict-header">
+        <span class="dict-term">${d.term}</span>
+        <span class="dict-type">${d.type}</span>
+        <span class="dict-ch">CH.${String(d.appearsAt).padStart(2,'0')}</span>
+      </div>
+      <div class="dict-def">${d.definition}</div>
+    </div>
+  `).join('');
+}
+
+// =============================================
+// GRAPH — Force-directed canvas, draggable
+// =============================================
+let graphNodes = [];
+let graphEdges = [];
+let graphAnimFrame = null;
+let dragNode = null;
+let dragOffX = 0, dragOffY = 0;
+let graphCanvas = null;
+let graphCtx = null;
+let graphW = 0, graphH = 0;
+const GRAPH_DPR = window.devicePixelRatio || 1;
+
+// View transform (pan + zoom) — never touches node coordinates
+let viewScale = 1;
+let viewX = 0, viewY = 0;  // pan offset in canvas-space
+
+const COLOR_MAP = {
+  alliance: '#4a9eff',
+  collab:   '#7fdbca',
+  tension:  '#ff6b6b',
+  indirect: 'rgba(100,160,255,0.4)'
+};
+
+function initGraphCanvas() {
+  graphCanvas = document.getElementById('relation-canvas');
+  if (!graphCanvas) return;
+  const wrap = document.getElementById('graph-canvas-wrap');
+  graphW = wrap.clientWidth;
+  graphH = wrap.clientHeight || 420;
+  graphCanvas.width  = graphW * GRAPH_DPR;
+  graphCanvas.height = graphH * GRAPH_DPR;
+  graphCanvas.style.width  = graphW + 'px';
+  graphCanvas.style.height = graphH + 'px';
+  graphCtx = graphCanvas.getContext('2d');
+  graphCtx.scale(GRAPH_DPR, GRAPH_DPR);
+  bindGraphEvents();
+}
+
+function renderGraph(ch) {
+  if (graphAnimFrame) { cancelAnimationFrame(graphAnimFrame); graphAnimFrame = null; }
+  if (!graphCanvas) initGraphCanvas();
+  if (!graphCanvas) return;
+
+  const visibleChars = DATA.characters.filter(c => c.appearsAt <= ch);
+  const visibleRels  = DATA.relations.filter(r => r.appearsAt <= ch);
+
+  if (visibleChars.length === 0) {
+    graphCtx.clearRect(0, 0, graphW, graphH);
+    graphCtx.fillStyle = '#5a7090';
+    graphCtx.font = "13px 'Space Mono'";
+    graphCtx.textAlign = 'center';
+    graphCtx.fillText('Avancez dans la lecture pour voir les relations', graphW/2, graphH/2);
+    return;
+  }
+
+  // Deduplicate edges
+  const relMap = {};
+  visibleRels.forEach(r => {
+    const key = [r.from, r.to].sort().join('-');
+    relMap[key] = r;
+  });
+
+  // Read actual rendered size from the wrapper, not graphW which may be 0
+  const wrap = document.getElementById('graph-canvas-wrap');
+  const realW = wrap ? wrap.clientWidth : 800;
+  const realH = wrap ? (wrap.clientHeight || 420) : 420;
+  // Re-init canvas if needed so graphW/graphH are correct
+  if (!graphCanvas || graphW === 0) {
+    initGraphCanvas();
+  }
+  const cxInit = realW / 2, cyInit = realH / 2;
+
+  // Keep existing node positions — only add new chars, remove disappeared ones
+  const existingMap = {};
+  graphNodes.forEach(n => { existingMap[n.id] = n; });
+
+  const nonProtags = visibleChars.filter(c => c.id !== 'grace');
+
+  graphNodes = visibleChars.map((char) => {
+    // 1. Node already exists with a live position → reuse it
+    if (existingMap[char.id]) {
+      existingMap[char.id].char = char; // refresh char data
+      return existingMap[char.id];
+    }
+    // 2. Node is new — check savedPositions first, then compute default
+    const isProtag = (char.id === 'grace');
+    const idx = nonProtags.indexOf(char);
+    const angle = (idx / Math.max(nonProtags.length, 1)) * Math.PI * 2 - Math.PI / 2;
+    const r = Math.min(cxInit, cyInit) * 0.65;
+    const defaultX = isProtag ? cxInit : cxInit + Math.cos(angle) * r;
+    const defaultY = isProtag ? cyInit : cyInit + Math.sin(angle) * r;
+    const saved = savedPositions[char.id];
+    return {
+      id: char.id,
+      char,
+      x: saved ? saved.x : defaultX,
+      y: saved ? saved.y : defaultY,
+      pinned: false
+    };
+  });
+  graphEdges = Object.values(relMap);
+
+  // No physics — static layout, user positions are preserved
+  if (graphAnimFrame) { cancelAnimationFrame(graphAnimFrame); graphAnimFrame = null; }
+  drawGraph();
+}
+
+// Persist user-moved positions across slider changes
+const savedPositions = {};
+
+function applyZoom(factor, pivotX, pivotY) {
+  // pivot in canvas-pixel space
+  const newScale = Math.max(0.25, Math.min(5, viewScale * factor));
+  const sf = newScale / viewScale;
+  viewX = pivotX + sf * (viewX - pivotX);
+  viewY = pivotY + sf * (viewY - pivotY);
+  viewScale = newScale;
+  drawGraph();
+}
+
+function graphZoom(factor) {
+  applyZoom(factor, graphW / 2, graphH / 2);
+}
+
+function graphReset() {
+  viewScale = 1; viewX = 0; viewY = 0;
+  drawGraph();
+}
+
+function drawGraph() {
+  if (!graphCtx) return;
+  const ctx = graphCtx;
+  ctx.clearRect(0, 0, graphW, graphH);
+
+  // Apply pan/zoom transform — all drawing happens in world space
+  ctx.save();
+  ctx.translate(viewX, viewY);
+  ctx.scale(viewScale, viewScale);
+
+  const nodeMap = {};
+  graphNodes.forEach(n => { nodeMap[n.id] = n; });
+
+  // Draw edges
+  graphEdges.forEach(e => {
+    const a = nodeMap[e.from], b = nodeMap[e.to];
+    if (!a || !b) return;
+    const color = COLOR_MAP[e.type] || '#4a9eff';
+    const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = e.type === 'alliance' ? 2.5 : 1.5;
+    ctx.globalAlpha = e.type === 'indirect' ? 0.4 : 0.75;
+    if (e.type === 'indirect') ctx.setLineDash([6,4]);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.restore();
+
+    // Edge label — offset perpendicularly so it doesn't overlap the line
+    ctx.save();
+    ctx.font = "10px 'Space Mono'";
+    ctx.textAlign = 'center';
+    const tw = ctx.measureText(e.label).width;
+    const ph = 15, pw = tw + 12;
+    // Compute perpendicular offset
+    const edx = b.x - a.x, edy = b.y - a.y;
+    const elen = Math.sqrt(edx*edx + edy*edy) || 1;
+    const perpX = -edy / elen, perpY = edx / elen;
+    const offset = 13;
+    const lx = mx + perpX * offset;
+    const ly = my + perpY * offset;
+    ctx.fillStyle = 'rgba(8,12,26,0.88)';
+    roundRect(ctx, lx - pw/2, ly - ph/2, pw, ph, 4);
+    ctx.fill();
+    ctx.fillStyle = '#8aaac8';
+    ctx.fillText(e.label, lx, ly + 4);
+    ctx.restore();
+  });
+
+  // Draw nodes
+  const R = 26;
+  graphNodes.forEach(n => {
+    const { x, y, char } = n;
+    const isProtag = (char.shape === 'circle');
+
+    drawShapeNode(ctx, char, x, y, R, isProtag);
+
+    // Name label
+    ctx.save();
+    ctx.font = "bold 12px 'Syne', sans-serif";
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e8f2ff';
+    ctx.fillText(char.name.split(' ')[0], x, y + R + 16);
+    ctx.restore();
+  });
+
+  ctx.restore(); // end pan/zoom transform
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r);
+  ctx.closePath();
+}
+
+function getNodeAt(mx, my) {
+  const R = 28;
+  return graphNodes.find(n => {
+    const dx = n.x - mx, dy = n.y - my;
+    return Math.sqrt(dx*dx+dy*dy) <= R;
+  });
+}
+
+function bindGraphEvents() {
+  if (!graphCanvas) return;
+
+  function toLocal(e) {
+    const rect = graphCanvas.getBoundingClientRect();
+    const scaleX = graphW / rect.width;
+    const scaleY = graphH / rect.height;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    // Convert screen → canvas pixels → world space
+    const cx = (clientX - rect.left) * scaleX;
+    const cy = (clientY - rect.top) * scaleY;
+    return {
+      x: (cx - viewX) / viewScale,
+      y: (cy - viewY) / viewScale
+    };
+  }
+
+  function toLocalRaw(e) {
+    // Screen → canvas pixels only (no world transform) — for pan
+    const rect = graphCanvas.getBoundingClientRect();
+    const scaleX = graphW / rect.width;
+    const scaleY = graphH / rect.height;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+  }
+
+  let mouseDownX = 0, mouseDownY = 0;
+  let isPanning = false;
+  let panStartX = 0, panStartY = 0, panStartVX = 0, panStartVY = 0;
+
+  graphCanvas.addEventListener('mousedown', e => {
+    const world = toLocal(e);
+    const raw   = toLocalRaw(e);
+    mouseDownX = world.x; mouseDownY = world.y;
+    dragNode = getNodeAt(world.x, world.y);
+    if (dragNode) {
+      dragOffX = dragNode.x - world.x;
+      dragOffY = dragNode.y - world.y;
+      graphCanvas.style.cursor = 'grabbing';
+    } else {
+      isPanning = true;
+      panStartX = raw.x; panStartY = raw.y;
+      panStartVX = viewX; panStartVY = viewY;
+      graphCanvas.style.cursor = 'grabbing';
+    }
+    e.preventDefault();
+  });
+
+  graphCanvas.addEventListener('mousemove', e => {
+    const world = toLocal(e);
+    const raw   = toLocalRaw(e);
+    if (dragNode) {
+      dragNode.x = world.x + dragOffX;
+      dragNode.y = world.y + dragOffY;
+      drawGraph();
+    } else if (isPanning) {
+      viewX = panStartVX + (raw.x - panStartX);
+      viewY = panStartVY + (raw.y - panStartY);
+      drawGraph();
+    } else {
+      graphCanvas.style.cursor = getNodeAt(world.x, world.y) ? 'grab' : 'default';
+    }
+  });
+
+  graphCanvas.addEventListener('mouseup', e => {
+    const world = toLocal(e);
+    const moved = Math.sqrt((world.x-mouseDownX)**2 + (world.y-mouseDownY)**2);
+    if (dragNode) {
+      savedPositions[dragNode.id] = { x: dragNode.x, y: dragNode.y };
+      if (moved < 5) openCharacter(dragNode.id);
+    }
+    dragNode = null; isPanning = false;
+    graphCanvas.style.cursor = 'grab';
+  });
+
+  graphCanvas.addEventListener('mouseleave', () => { dragNode = null; isPanning = false; });
+
+  // Scroll wheel zoom
+  graphCanvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const raw = toLocalRaw(e);
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    applyZoom(factor, raw.x, raw.y);
+  }, { passive: false });
+
+  let touchPanStart = null, touchPinchDist0 = null, touchPinchMid0 = null;
+
+  function getTouchDist(t) {
+    const dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY;
+    return Math.sqrt(dx*dx+dy*dy);
+  }
+  function getTouchMidRaw(t) {
+    const rect = graphCanvas.getBoundingClientRect();
+    const sx = graphW / rect.width, sy = graphH / rect.height;
+    return {
+      x: ((t[0].clientX + t[1].clientX)/2 - rect.left) * sx,
+      y: ((t[0].clientY + t[1].clientY)/2 - rect.top)  * sy
+    };
+  }
+
+  graphCanvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      const world = toLocal(e);
+      const raw   = toLocalRaw(e);
+      dragNode = getNodeAt(world.x, world.y);
+      if (dragNode) {
+        dragOffX = dragNode.x - world.x;
+        dragOffY = dragNode.y - world.y;
+      } else {
+        touchPanStart = { rawX: raw.x, rawY: raw.y, vx: viewX, vy: viewY };
+      }
+      touchPinchDist0 = null;
+    } else if (e.touches.length === 2) {
+      dragNode = null;
+      touchPanStart = null;
+      touchPinchDist0 = getTouchDist(e.touches);
+      touchPinchMid0 = getTouchMidRaw(e.touches);
+      panStartVX = viewX; panStartVY = viewY;
+    }
+  }, { passive: false });
+
+  graphCanvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      if (dragNode) {
+        const world = toLocal(e);
+        dragNode.x = world.x + dragOffX;
+        dragNode.y = world.y + dragOffY;
+        drawGraph();
+      } else if (touchPanStart) {
+        const raw = toLocalRaw(e);
+        viewX = touchPanStart.vx + (raw.x - touchPanStart.rawX);
+        viewY = touchPanStart.vy + (raw.y - touchPanStart.rawY);
+        drawGraph();
+      }
+    } else if (e.touches.length === 2 && touchPinchDist0) {
+      const dist = getTouchDist(e.touches);
+      const mid  = getTouchMidRaw(e.touches);
+      const factor = dist / touchPinchDist0;
+      const newScale = Math.max(0.3, Math.min(4, factor * viewScale));
+      // Zoom toward pinch midpoint
+      const scaleChange = newScale / viewScale;
+      viewX = mid.x + scaleChange * (panStartVX - touchPinchMid0.x) + touchPinchMid0.x - mid.x + viewX - panStartVX;
+      viewY = mid.y + scaleChange * (panStartVY - touchPinchMid0.y) + touchPinchMid0.y - mid.y + viewY - panStartVY;
+      // Simpler: zoom toward mid
+      viewX = mid.x + (panStartVX - touchPinchMid0.x) * factor;
+      viewY = mid.y + (panStartVY - touchPinchMid0.y) * factor;
+      viewScale = newScale;
+      drawGraph();
+    }
+  }, { passive: false });
+
+  graphCanvas.addEventListener('touchend', e => {
+    if (dragNode) {
+      savedPositions[dragNode.id] = { x: dragNode.x, y: dragNode.y };
+    }
+    dragNode = null; touchPanStart = null;
+    if (e.touches.length < 2) touchPinchDist0 = null;
+  });
+}
+
+// =============================================
+// DETAIL OVERLAY
+// =============================================
+function openCharacter(id) {
+  const char = DATA.characters.find(c => c.id === id);
+  if (!char || char.appearsAt > currentChapter) return;
+  const events = char.events.filter(e => e.ch <= currentChapter);
+
+  document.getElementById('d-avatar').innerHTML = shapeAvatarSVG(char, 56);
+  document.getElementById('d-avatar').style.background = 'transparent';
+  document.getElementById('d-avatar').style.border = 'none';
+  document.getElementById('d-name').textContent = char.name;
+  document.getElementById('d-role').textContent = char.role;
+  document.getElementById('d-desc').textContent = char.desc;
+  const evHtml = events.map(e =>
+    '<div class="detail-event">'
+    + '<span class="detail-event-ch">CH.' + String(e.ch).padStart(2,'0') + '</span>'
+    + '<span class="detail-event-text">' + e.text + '</span>'
+    + '</div>'
+  ).join('');
+  document.getElementById('d-events').innerHTML = evHtml
+    || '<span style="font-size:13px;color:var(--text-dim)">No events yet.</span>';
+
+  document.getElementById('detail-overlay').classList.add('active');
+}
+
+function closeDetail(e) {
+  if (e.target === document.getElementById('detail-overlay'))
+    document.getElementById('detail-overlay').classList.remove('active');
+}
+
+function closeDetailBtn() {
+  document.getElementById('detail-overlay').classList.remove('active');
+}
+
+// =============================================
+// TABS
+// =============================================
+function switchTab(name) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'relations') {
+    setTimeout(() => {
+      // Reset canvas dimensions but NEVER clear savedPositions or graphNodes
+      graphCanvas = null; graphW = 0; graphH = 0;
+      viewScale = 1; viewX = 0; viewY = 0;
+      initGraphCanvas();
+      renderGraph(currentChapter);
+    }, 30);
+  }
+}
+
+// =============================================
+// SLIDER
+// =============================================
+const sliderEl = document.getElementById('chapter-slider');
+
+function updateSliderGradient(val) {
+  const pct = ((val - 1) / 34) * 100;
+  sliderEl.style.background = `linear-gradient(to right, var(--accent) ${pct}%, var(--surface2) ${pct}%)`;
+}
+
+sliderEl.addEventListener('input', function() {
+  currentChapter = parseInt(this.value);
+  updateSliderGradient(currentChapter);
+  render();
+});
+
+// =============================================
+// INIT
+// =============================================
+generateStars();
+render();
+updateSliderGradient(1);
+
+</script>
+</body>
+</html>
